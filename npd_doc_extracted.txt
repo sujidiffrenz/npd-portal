@@ -1,0 +1,1051 @@
+--- Paragraphs ---
+1: Build a full-stack authentication system with a split-screen login UI matching the provided design, using Next.js with Tailwind for the frontend and FastAPI with MySQL for the backend. Implement login using userCode and password with JWT authentication and role-based redirection for multiple portals (admin, vendor, user).
+
+page 2 
+after login its move to the dashboard of multiple portals. In that one of the portal is npd.  Just need cards for each portals names after . now its have 2 portals one for user and master management. And another for npd portal. Usermanagement cards only shown the user logined as adimin.
+
+page 3 
+
+
+Build a workflow management dashboard based on the provided UI using Next.js (Tailwind) and FastAPI (MySQL), displaying projects with multi-stage progress tracking. Each stage should support actions like approve, reject, pushback, and hold, with role-based access and status updates reflected in real time.
+4: Status logic (for dashboard filter):
+5: Delayed:
+if current_date > expected_completion_date AND status != Completed 
+6: Due Soon:
+if current_date <= expected_completion_date
+AND expected_completion_date - current_date <= configurable_days (e.g., 3 days)
+AND status != Completed 
+7: All:
+9: page 4
+10: Implement role-based assignment and permission logic where each workflow stage is assigned to specific users or departments, and only the assigned user(s) can perform actions like approve, reject, pushback, or hold. The system should dynamically filter pending tasks based on logged-in user, their department, and assignment mapping, ensuring users only see and act on tasks assigned to them. Include support for re-assignment, parallel department access, and strict validation in FastAPI before allowing any stage transition.
+11: page 5
+12: Implement a role-based workflow engine where each stage is assigned to specific users or departments, and only the assigned user(s) can view and act on pending tasks. The system should enforce strict backend validation for actions (approve, reject, pushback, hold), support reassignment and parallel department access, and filter tasks dynamically based on logged-in user, role, and department. Ensure every action updates the workflow state and logs the event in the history table for audit.
+14: ✅ 🗄️ Prompt – MySQL Tables (workflow_stage, assignment, history, mapping)
+15: Design a normalized MySQL schema for a workflow engine including tables: workflow_stages (stage definitions and order), workflow_stage_mapping (concept-to-stage tracking), workflow_assignments (user/department assignments per stage), and workflow_history (immutable audit log). Ensure relationships support multi-stage progression, parallel assignments, and full traceability with foreign keys like concept_id, stage_id, assigned_to, department_id, and timestamps. Optimize for querying current stage, pending tasks, and complete history per concept.
+17: ✅ 🔁 Prompt – Pushback / Rollback Logic (Step Reversal Rules)
+18: Implement pushback and rollback logic in FastAPI where a stage can be moved back to a previous stage based on defined workflow order. The system should validate allowed transitions, reset or reassign previous stage owners, and update current stage status while preserving history (no overwrites). Ensure partial rollback handling for parallel stages and maintain consistency by logging every rollback action in the history table.
+20: ✅ 🔀 Prompt – Parallel Approval Handling (Multi-Department Stage)
+21: Design a workflow system that supports parallel approvals where multiple departments/users are assigned to the same stage simultaneously. The stage should only move forward when all required approvals are completed (configurable: all vs any), while tracking individual approval statuses per assignee. Ensure independent action handling (approve/reject/pushback/hold), with aggregated stage status and complete audit logging in the history table.
+22: page 6
+23: stage 1 concept brief
+24: step1
+29: ✅ 🗄️ Prompt – Exact MySQL Tables (Workflow + Concept + Mapping)
+30: Design a MySQL schema for a concept workflow system including tables: concepts (basic concept details with brand_id, category_id, target_group_id from external master tables), workflow_stages (stage definitions), concept_stage_mapping (current stage and status per concept), workflow_assignments (user/department assignments per stage), and workflow_history (immutable audit log). Ensure foreign key references to external master tables (brand, category, target_group) managed in a separate user management system, and optimize for fetching current stage, pending tasks, and full audit history. Include support for multi-step forms (concept brief, R&D, PDD, MFG, documents) linked to concept_id.
+32: ✅ 🔐 Prompt – Assignment Logic + Permissions (Create Concept Flow)
+33: Implement role-based assignment and permission logic where, during concept creation, the initial stage is assigned to the creator’s department (e.g., Marketing), and subsequent stages are dynamically assigned based on predefined workflow configuration. Only assigned users or departments can view/edit their respective stage sections (Concept Brief, R&D, PDD, MFG, etc.), with strict backend validation in FastAPI for every action. Ensure integration with external user management for roles, departments, and master data, and log all actions in workflow_history for audit.
+34: page 7
+35: step2
+38: ✅ 🗄️ Prompt – MySQL Table Design (Section-wise Data + File Upload)
+39: Design a MySQL schema to support section-based concept data and file uploads, including tables: concept_sections (stores section_code like RND_BRIEF, PDD_BRIEF, MFG_BRIEF linked with concept_id), section_entries (stores multiple records per section like claims/compliance), and section_files (stores uploaded files with concept_id, section_code, entry_id, file_path, file_type, uploaded_by). Ensure the schema supports dynamic sections, multiple entries per section, and attachment mapping with proper foreign keys and timestamps. Optimize for retrieving all section data and files per concept and stage.
+41: ✅ 🔐 Prompt – Assignment Logic + Permissions (Section-Level Control)
+42: Implement role-based assignment and permission logic where each section of a concept (Concept Brief, R&D, PDD, MFG, Claims, Compliance, etc.) is accessible only to assigned users or departments based on workflow stage configuration. The system should validate on the backend (FastAPI) that only authorized users can create/update section data or upload files using concept_id and section_code. Ensure every action (create, update, delete, upload) is logged in workflow_history for audit and supports stage-wise locking after approval.
+43: page 8
+44: step 3
+46: Design a MySQL schema where all selectable fields (market_type, target_market, audience_type, distribution_channel, sku_type, sku_sub_type, zone, depot) are maintained in external master tables, and create a concept_master_mapping table to store selected values per concept_id. The mapping table should store concept_id, field_type (e.g., MARKET_TYPE, SKU_TYPE), master_id, and timestamps to support dynamic multi-select and future extensibility. Ensure efficient joins to fetch master labels and support multiple selections per concept.
+48: ✅ 🔐 Prompt – Assignment Logic + Permissions (Master Data + Stage Control)
+49: Implement role-based assignment and permission logic where only assigned users/departments for the current workflow stage can select or update master data fields for a concept. The backend (FastAPI) must validate access using concept_id, stage, and assignment mapping before allowing save/update, and restrict editing once the stage is approved or locked. Ensure all changes are tracked in workflow_history for audit and support read-only access for non-assigned users.
+50: page 9
+51: step 4
+54: Design a MySQL schema for detailed SKU management per concept, including a concept_skus table storing concept_id, item_name, sku_weight_id (master), variant, package_type_id (master), uom_id (master), case_config, benchmark_sku, and product_description. Add a sku_costing table linked via sku_id to store tentative_mrp, rm_cost, pm_cost, other_cost, and total_cost, ensuring separation of core SKU data and financial attributes. Ensure all dropdown fields reference external master tables and optimize for CRUD operations, validations, and reporting.
+56: ✅ 🔐 Prompt – Assignment Logic + Permissions (SKU Detailed Form)
+57: Implement role-based assignment and permission logic where only users/departments assigned to the current workflow stage (e.g., Targeted SKUs stage) can create or update SKU details and costing fields. The backend (FastAPI) must validate permissions using concept_id and stage mapping before allowing save/update, and enforce stage locking once approved. Ensure all SKU create/update/delete actions are logged in workflow_history with full audit traceability.
+59: Design a MySQL schema to manage department-wise user assignments per concept, including a concept_assignments table with concept_id, stage_id, department_id, user_id, access_type (approver/reviewer/viewer), and status. Support multiple users per department and allow parallel assignments within the same stage, with proper foreign keys referencing external user and department master tables. Include timestamps and flags for active/inactive assignments and optimize for fetching pending tasks per user and department.
+61: ✅ 🔐 Prompt – Assignment Logic + Permissions (Department-Based Workflow Control)
+62: Implement role-based assignment logic where users are mapped to departments for each concept stage, and only assigned users can perform actions (approve, reject, pushback, hold) or access stage data. The backend (FastAPI) must validate permissions using concept_id, stage_id, and user_id before allowing any action, while supporting parallel approvals and reassignment within departments. Ensure stage progression rules (all/any approval), enforce stage locking after completion, and log all actions in workflow_history for audit.
+64: Page  10
+65: Step 5
+66: Design a MySQL schema to support a concept summary view by aggregating data from multiple tables (concepts, section data, master mappings, SKUs, assignments) and optionally store a concept_summary_snapshot table with concept_id, stage_id, aggregated_data (JSON), and generated_at for audit/versioning. Ensure all master references (brand, category, target group, etc.) are resolved via joins or stored snapshots for historical accuracy. Optimize for fast read performance and final submission tracking.
+68: ✅ 🔐 Prompt – Assignment Logic + Permissions (Final Stage Control)
+69: Implement role-based assignment and permission logic where only authorized users (e.g., final approvers or assigned departments) can review and submit the concept for further approval. The backend (FastAPI) must validate that all previous stages are completed and approved before allowing final submission, and enforce read-only access for non-authorized users. Ensure the final submission action is logged in workflow_history and locks the concept from further edits unless re-opened via pushback.
+71: page11
+72: step6
+74: Design a MySQL schema to handle final submission and approval using tables like concept_status (concept_id, current_stage_id, status: draft/pending/approved/rejected, submitted_at, approved_at) and workflow_approvals (concept_id, stage_id, approved_by, approval_status, comments, timestamp). Ensure integration with workflow_history for immutable audit logging of submission and approval actions, and support tracking final approval state separately from stage-level transitions. Optimize for querying approved concepts and approval timelines.
+76: ✅ 🔐 Prompt – Assignment Logic + Permissions (Submit → Approved Flow)
+77: Implement role-based logic where only authorized users (e.g., final stage owner or assigned approvers) can submit a concept for approval, triggering status change from draft/pending to approved upon successful validation. The backend (FastAPI) must verify all previous stages are completed, enforce that only approvers can mark as approved, and lock the concept from further edits after approval. Ensure submission and approval actions are strictly validated, recorded in workflow_history, and prevent any modification unless reopened via controlled pushback.
+78: 
+page 11
+79: stage 2 product overview
+80: step 1
+83: Design a MySQL schema that supports stage-wise data storage and cross-stage summary viewing using tables like concepts, workflow_stages, concept_stage_mapping, section_data (for each stage), and workflow_history. Create a concept_stage_snapshot table to store finalized data per stage (concept_id, stage_id, snapshot_data JSON, created_at) to enable viewing previous stage summaries without recalculating from multiple tables. Optimize for fetching full concept details along with all previous stage summaries in a single query.
+85: ✅ 🔐 Prompt – Assignment Logic + Permissions (All Stage View Control)
+86: Implement role-based permission logic where users can view all stages of a concept (read-only) but can only edit data for the currently assigned stage based on workflow_assignments. The backend (FastAPI) must validate access using concept_id, stage_id, and user assignment, ensuring previous stages are locked after approval and only accessible as summary views. Ensure all views and actions are consistent with workflow status and logged in workflow_history for audit.
+87: Page 12
+88: Step 2
+91: Design a MySQL schema for managing claims and USP per concept, including a concept_claims table (concept_id, expected_timeline, usp_text) and a claim_entries table for multiple special claims (id, concept_id, claim_text, remarks). Add a claim_files table to store attachments linked via claim_id and concept_id with fields like file_path, file_type, uploaded_by, and timestamps. Ensure support for multiple claims, multiple files per claim, and efficient retrieval for stage-wise display.
+93: ✅ 🔐 Prompt – Assignment Logic + Permissions (Claims Stage Control)
+94: Implement role-based assignment and permission logic where only users/departments assigned to the “Required Claims / USP” stage can create, edit, delete claims and upload attachments. The backend (FastAPI) must validate access using concept_id and stage mapping before allowing any operation, and enforce read-only mode once the stage is approved or locked. Ensure all claim-related actions are logged in workflow_history for audit and support visibility (read-only) for other users.
+95: page 13
+96: step 3
+98: Design a MySQL schema where packaging_type, product_form, and material_type are maintained in external master tables, and create a concept_packaging_mapping table to store selections per concept_id with fields like concept_id, packaging_type_id, product_form_id, material_type_id, and timestamps. Add a packaging_files table to store supporting attachments linked via concept_id with file_path, file_type, and uploaded_by. Ensure efficient joins with master tables and support for retrieving packaging details per concept and stage.
+100: ✅ 🔐 Prompt – Assignment Logic + Permissions (Packaging Stage Control)
+101: Implement role-based assignment and permission logic where only users or departments assigned to the “Packaging & Product Format” stage can select master values and upload supporting files. The backend (FastAPI) must validate permissions using concept_id and stage mapping before allowing any save/update գործող, and enforce read-only access once the stage is approved or locked. Ensure all actions are recorded in workflow_history for audit and visibility across stages.
+102: Page 13
+103: Step 4
+105: Design a summary module that aggregates master-based and stage-wise data into a read-only view using snapshot storage for performance and audit. Enforce strict role-based permissions for submission and approval with full workflow validation and audit logging.
+106: stage 3 legal complaints
+107: page14
+108: step 1
+110: Implement role-based permissions where all users can view product overview and compliance details in read-only mode, but only assigned users for the active stage can modify underlying data. The backend (FastAPI) must validate stage completion and enforce locking for previous stages, ensuring no edits are allowed once approved. Ensure file access, downloads, and SKU visibility are controlled but universally readable, with all actions tracked in workflow_history for audit.
+111: page15
+112: step 2
+
+113: 
+Design a MySQL schema combining compliance and claims with verification using tables: concept_sections (concept_id, section_code, is_verified, verified_by, verified_at), section_entries (id, concept_id, section_code, entry_text, remarks), and section_files (file_id, entry_id, concept_id, section_code, file_path, uploaded_by, timestamps). Ensure support for multiple entries per section (Regulatory Compliance, Special Claims), multiple attachments per entry, and unified structure using section_code for flexibility. Optimize for stage-wise retrieval, verification tracking, and audit logging integration.
+115: ✅ 🔐 Prompt – Assignment Logic + Permissions (Verification + Section Control)
+116: Implement role-based assignment logic where only users/departments assigned to the “Legal Compliance” stage can add/edit entries, upload attachments, and mark sections (Regulatory Compliance / Special Claims) as verified. The backend (FastAPI) must validate permissions using concept_id, stage_id, and assignment mapping before allowing verification or edits, and enforce section-level locking once verified or approved. Ensure all actions (entry CRUD, file upload, verification) are logged in workflow_history and provide read-only access for other users.
+117: Stage 4 go to feasibility
+118: page16 
+119: step 1
+
+121: Implement role-based access where only Finance or assigned feasibility users can create/update gross margin evaluation data and upload attachments. The backend must validate access using concept_id + stage_id mapping and restrict edits once the concept is submitted for approval or locked. Ensure read-only access for other departments and log all financial updates and submissions in workflow_history.
+123:  Stage 5 claim validation and material
+125: Page 17
+126: Step 1
+128: Design a validation engine where claims are verified independently per section, supporting multiple validations per concept, audit logs, attachments, and stage-level locking with rollback support.
+129: page18
+130: step2
+133: Implement validation permissions where only assigned departments (Legal, QA, Compliance) can perform verification actions on claims. The system must:
+134: Allow read-only access for all users 
+135: Allow verify/reject only for assigned users mapped via department-stage mapping 
+136: Enforce one validation per claim per concept 
+137: Require remarks mandatory if rejected 
+138: Lock record after VERIFIED (no edit allowed) 
+139: Allow re-validation only via pushback workflow 
+140: Ensure attachments are viewable by all but uploadable only by validators 
+141: All validation actions must be logged in workflow_history.
+142: Page 19
+143: Step 3
+145: Design MySQL tables for a material selection module where material data is sourced from master tables and only mapping is stored. Create a table concept_material_selection with fields (id, concept_id, is_material_selected BOOLEAN, remarks TEXT, created_by, created_at, updated_at). Create a mapping table concept_material_mapping with fields (id, concept_id, material_id referencing master_material table, created_at). Ensure no duplication of material master data and allow multiple materials per concept. Use a common attachments table with section_code = 'MATERIAL_SELECTION' for file uploads.
+146: Implement material selection permissions where only assigned departments (R&D, Production, Packaging) can select materials and upload attachments. The system must:
+147: Allow view access to all users 
+148: Allow edit/select only for assigned users 
+149: If Material Selected = NO, prevent material mapping insert 
+150: If Material Selected = YES, enforce at least one material selection 
+151: Lock the section after submission or approval 
+152: Allow modification only through pushback workflow 
+153: Track all actions in workflow_history
+154:  stage 6 formulation and stability test
+156: Page 20
+157: Step1
+160: First page is concept details
+page 21
+161: Step 2
+163: Design MySQL tables for a rnd  formulation tracking module where formulation details are managed in an external/master system and only status tracking is required in the workflow system. Create a table concept_formulation with fields (id, concept_id, is_formulation_available BOOLEAN, external_reference_id VARCHAR(100) NULL, remarks TEXT, created_by, created_at, updated_at). Ensure the table only stores the availability flag and reference to external formulation data without duplicating formulation details. Use a common attachments table with section_code = 'FORMULATION' for storing supporting files.
+164: Implement formulation stage permissions where only assigned departments (R&D, Product Development) can update formulation status and upload attachments. The system must:
+165: Allow read-only access to all users 
+166: Allow edit access only for assigned users 
+167: If Formulation = YES, allow optional external_reference_id 
+168: If Formulation = NO, restrict reference field 
+169: Lock the section after submission or approval 
+170: Allow changes only via pushback workflow 
+171: Track all updates in workflow_history
+173: page21
+174: step 3
+176: Design MySQL tables for a stability testing tracking module where detailed test results are maintained in an external or master system and only status tracking is stored in the workflow system. Create a table concept_stability_testing with fields (id, concept_id, is_stability_done BOOLEAN, external_reference_id VARCHAR(100) NULL, remarks TEXT, created_by, created_at, updated_at). Ensure the table stores only the status flag and optional reference to external stability test records without duplicating test data. Use a common attachments table with section_code = 'STABILITY_TESTING' for storing supporting documents.
+177: Implement stability testing stage permissions where only assigned departments (QA, R&D, Lab Team) can update stability test status and upload attachments. The system must:
+178: Allow read-only access to all users 
+179: Allow edit access only for assigned users 
+180: If Stability Test = YES, allow optional external_reference_id 
+181: If Stability Test = NO, restrict reference field 
+182: Lock the section after submission or approval 
+183: Allow changes only through pushback workflow 
+184: Track all updates in workflow_history 
+185: stage 7 formulation,transit trail and trail mold
+187: page22
+188: Step 1
+191: page23
+192: step 2
+194: Pdd formulation
+195: page24
+196: step 3
+199: page25
+200: step 4
+203:  stage 8 artwork initiation
+205: Page 26 
+206: Step 1
+207:  concept details
+208: page  27
+209: step 2
+212: Implement artwork stage logic with conditional behavior based on artwork initiation status:
+213: 🔹 CASE 1: "NO" (Artwork not initiated)
+214: Show button → "Initiate Artwork" 
+215: Redirect user to external Artwork Portal 
+216: Only users from Marketing / Design Team can initiate 
+217: Save: 
+218: is_artwork_initiated = FALSE 
+219: No artwork_reference_id allowed 
+221: 🔹 CASE 2: "YES" (Artwork already initiated)
+222: Enable dropdown/search → fetch artwork list from: 
+223: artwork_master_ref OR external API 
+224: User selects artwork_reference_id 
+225: Auto-fetch: 
+226: artwork_name 
+227: artwork_status 
+228: version
+229: stage 9 select manufacturing location
+231: page 28
+232: step 1
+233: concept details
+234: page  29
+235: step 2
+236: Design MySQL tables for managing plant trials and CUT (Customer Utility Test) selection in an NPD workflow. Plants must come from a master table and should not be duplicated.
+237: Design workflow logic for Plant Trials & CUT stage with following rules:
+239: 🧠 CORE BUSINESS LOGIC
+240: 1. Adding Plants
+241: Only from plant_master 
+242: Prevent duplicates per concept 
+244: 2. CUT (Customer Utility Test)
+245: Checkbox = is_cut_required 
+246: If checked: 
+247: CUT becomes mandatory 
+248: page 30
+251: Stage 10 cut validation
+253: Page 31
+254: Step 1
+255: Concept details
+256: Page 32
+257: Step 2
+259: Design MySQL schema for CUT validation stage where:
+260: Plant data comes from plant_master 
+261: Trial data comes from concept_plant_trials 
+262: This stage stores validation decision (approved/rejected) 
+263:  Stage 10 Product master
+265: Page 33
+266: Step 1 
+267: Concept details
+268: Page 34
+271: Step2
+273: Design MySQL schema for Product Master creation where:
+274: Product belongs to a concept 
+275: Materials come from master tables 
+276: MDM is external system (only reference + sync status stored) 
+278: ean code is from external db need to write the sp for daily backup. hsn is typing. rm material and pm material also have master . if not available then notify mdm as send notifying mail.
+279: Page 35
+280: Step 3
+283: Design MySQL schema for SFG (Semi-Finished Goods) creation module with the following requirements:
+285: 🔹 CORE REQUIREMENTS
+286: Each Concept can have one SFG 
+287: SFG can be: 
+288: Requested (mail to MDM / SAP team) 
+289: Created manually (if already available) 
+290: SFG contains: 
+291: Code, Name, UOM, Batch Size 
+292: Each SFG has Formulation (BOM-like structure) 
+293: Each formulation row: 
+294: RM Material (from master) 
+295: Percentage 
+296: Calculated Quantity (derived) 
+297: UOM 
+298: Attachment (specification file) 
+299: MAIL TRIGGER LOGIC
+300: When user clicks "Request SFG":
+301: Validate mandatory fields 
+302: Create request payload (JSON) 
+303: Insert into DB 
+304: Trigger async email service 
+305: Update: 
+306: mail_status = Sent
+307: page 36
+308: step 4
+311: 1. FG CREATION FLOW
+312: User fills:
+313: FG Name 
+314: UOM 
+315: Linked SFG 
+316: PM Materials (formulation) 
+318: CASE 1: FG exists
+319: Select from fg_master 
+320: Save to concept_fg 
+322: CASE 2: FG NOT available
+323: Click “Request FG Code” 
+324: Insert into fg_requests 
+325: Send email to MDM
+327: Stage 12 artwork approval
+328: Page 37
+330: Step 1
+331: Concept details
+332: Page 38
+333: Step 2 
+337: CASE 1: "NO" (Artwork NOT created)
+338: Show button → "Initiate Artwork"
+339: Action:
+340: Insert into artwork_requests 
+341: Redirect user to Artwork Portal 
+342: Assign task to Design/KLD team 
+344: CASE 2: "YES" (Artwork already created)
+345: Show dropdown → artwork list (from artwork_master)
+346: User selects artwork_id 
+347: Save into concept_artwork 
+348: Fetch and display: 
+349: - Artwork Name
+- Artwork Status
+350:  stage 13 Final gross margin approval
+352: Page 39
+353: Step 1
+354: Concept details
+355: Page 40
+356: Step2
+360: Submit Action
+When a user submits a step: 
+361: Move the concept to the next step 
+362: Update current step in workflow table 
+363: Set status to In Progress 
+364: Create workflow history record 
+365: Assign next step users 
+366: Approve Action
+When approved: 
+367: Move to next step 
+368: Mark current assignment as completed 
+369: Assign next step users 
+370: If last step → mark concept as Completed 
+371: Reject Action
+When rejected: 
+372: Update status to Rejected 
+373: Stop workflow permanently 
+374: Move record to repository or archive 
+375: Log action in history 
+376: Hold Action
+When put on hold: 
+377: Status becomes On Hold 
+378: Workflow stays in same step 
+379: No movement allowed until resumed 
+380: Pushback Action (Critical Requirement)
+System must allow pushing back to any previous step. 
+381: Rules:
+382: User selects a previous step from dropdown 
+383: Cannot pushback to same or future step 
+384: Update current step to selected step 
+385: Status remains In Progress (not Draft) 
+386: Create workflow history record with Pushback action 
+387: Reassign users of the selected step 
+388: Reset assignment status to Pending
+389:  stage 14 Production plan 
+391: Page 41
+392: Step1 
+393: Concept details
+395: Page 42
+396: Step 2
+398: Design a database and workflow system for handling Expected Production Quantity per Plant in a New Product Development (NPD) application.
+399: The system must support plant master data, quantity entry per concept, file uploads, workflow assignment, and approval actions.
+401: DATABASE DESIGN REQUIREMENTS
+402: 1. Plant Master Table
+403: Store plant details used across the system.
+Fields must include:
+404: plant_id (primary key) 
+405: plant_name 
+406: plant_type (In-house / 3P / External) 
+407: location 
+408: is_active 
+410: 2. UOM Master Table
+411: Store units of measurement.
+Fields:
+412: uom_id 
+413: uom_name (Kg, Liters, Units, etc.) 
+414: is_active 
+416: 3. Concept Table
+417: Store concept details.
+Fields:
+418: concept_id 
+419: concept_code 
+420: current_step_id 
+421: status (Draft, In Progress, On Hold, Rejected, Completed) 
+423: 4. Production Planning Table
+424: Store expected production quantity per plant for each concept.
+Fields:
+425: id (primary key) 
+426: concept_id (foreign key) 
+427: plant_id (foreign key) 
+428: expected_quantity 
+429: uom_id 
+430: created_by 
+431: updated_by 
+432: created_at 
+433: updated_at 
+435: 5. Production Planning Attachments Table
+436: Store uploaded files.
+Fields:
+437: id 
+438: concept_id 
+439: file_name 
+440: file_path 
+441: uploaded_by 
+442: uploaded_at 
+444: 6. Workflow Tables (Common)
+445: Include:
+446: workflow_steps (step master with sequence) 
+447: workflow_assignment (user assignment per step) 
+448: workflow_history (audit log) 
+449: roles & permissions 
+451: WORKFLOW LOGIC REQUIREMENTS
+452: Step: Production Planning Team
+453: This step allows users to:
+454: Enter expected quantity for each plant 
+455: Select UOM 
+456: Upload supporting files 
+458: SUBMIT ACTION
+459: When user clicks Submit for further approval:
+460: Validate all plants have quantity and UOM 
+461: Save/update production planning records 
+462: Move concept to next step 
+463: Update current_step_id 
+464: Status → In Progress 
+465: Create workflow history entry 
+466: Assign next step users
+467: Stage 15  RM/PM connectivity
+469: Page 43
+470: Step 1 
+471: concept Details
+472: page 43
+473: Step 2
+475: Design a MySQL database and workflow logic for an NPD system step called RM/PM Connectivity Details.
+476: Each concept contains multiple plants (from production planning). For each plant, store:
+477: plant_id (from plant master) 
+478: expected_quantity (read-only) 
+479: uom_id 
+480: rm_connectivity_date 
+481: pm_connectivity_date 
+482: Constraints:
+483: One record per concept + plant (unique) 
+484: No manual plant creation (must come from previous step) 
+485: RM and PM dates are mandatory before submit 
+486: Create tables:
+487: plant_master (plant_id, plant_name, plant_type, is_active) 
+488: uom_master (uom_id, uom_name) 
+489: concept (concept_id, current_step_id, status) 
+490: production_planning (concept_id, plant_id, expected_quantity, uom_id) 
+491: rm_pm_connectivity (concept_id, plant_id, rm_date, pm_date, created_by, timestamps) 
+492: attachments (concept_id, file_name, file_path, uploaded_by) 
+493: workflow_steps, workflow_assignment, workflow_history, roles_permissions 
+494: Workflow logic:
+495: Submit → validate all plants have RM & PM dates, move to next step, status = In Progress, assign next users 
+496: Approve → move to next step, mark assignment complete 
+497: Reject → status = Rejected, stop workflow 
+498: Hold → status = On Hold, stay in same step 
+499: Pushback → move to selected previous step, status remains In Progress, reassign previous users 
+500: Assignment logic:
+501: Each step has assigned users/roles 
+502: Only assigned users can edit and submit 
+503: On step change → assign next step users 
+504: On pushback → reassign previous step users 
+505: Permissions:
+506: Planning team → edit + submit 
+507: Approver → approve, reject, pushback, hold 
+508: Admin → full access 
+509: Maintain audit logs for all actions and changes.
+510: stage  16 product readiness and approval
+512: Page 44
+513: Step 1 concept details
+514: Step 2
+519: Design a MySQL schema and workflow logic for an NPD step called Production Readiness and Approval.
+520: This step reads RM/PM connectivity data (plant-wise) and captures:
+521: production_date (single per concept) 
+522: remarks (mandatory) 
+523: confirmation_flag (boolean: materials & machinery available) 
+524: Tables required:
+525: concept (concept_id, current_step_id, status) 
+526: plant_master (plant_id, plant_name, plant_type) 
+527: rm_pm_connectivity (concept_id, plant_id, rm_date, pm_date) 
+528: production_readiness (
+concept_id,
+production_date,
+remarks,
+confirmation_flag,
+created_by,
+timestamps
+) 
+529: attachments (concept_id, file_name, file_path, uploaded_by) 
+530: workflow_steps, workflow_assignment, workflow_history, roles_permissions 
+531: Rules:
+532: RM/PM data is read-only (from previous step) 
+533: production_date is mandatory 
+534: remarks is mandatory 
+535: confirmation_flag must be true before submit 
+536: Workflow logic:
+537: Submit → validate all fields, move to next step, status = In Progress, assign next users 
+538: Approve → move to next step or mark Completed if final 
+539: Reject → status = Rejected, stop workflow 
+540: Hold → status = On Hold, stay in same step 
+541: Pushback → move to selected previous step, status remains In Progress, reassign users 
+542: Assignment logic:
+543: Only assigned users can submit 
+544: On step change → assign next step users 
+545: On pushback → reassign previous step users 
+546: Permissions:
+547: Production team → edit + submit 
+548: Approver → approve, reject, pushback, hold 
+549: Admin → full access 
+550: Maintain full audit logs for all actions.
+
+
+554: The below is the schema structure for the backend its not completed.
+from docx import Document
+555: from docx.shared import Pt, RGBColor, Inches, Cm
+556: from docx.enum.text import WD_ALIGN_PARAGRAPH
+557: from docx.oxml.ns import qn
+558: from docx.oxml import OxmlElement
+559: import os
+560: OUT_DIR = r"C:\Users\Lenovo\.gemini\antigravity\brain\a80ace05-2fb7-4a06-a6bc-3dda1a11160b"
+561: def shade_cell(cell, fill):
+562: tc = cell._tc
+563: tcPr = tc.get_or_add_tcPr()
+564: shd = OxmlElement('w:shd')
+565: shd.set(qn('w:val'), 'clear')
+566: shd.set(qn('w:color'), 'auto')
+567: shd.set(qn('w:fill'), fill)
+568: tcPr.append(shd)
+569: def add_heading(doc, text, level=1):
+570: h = doc.add_heading(text, level=level)
+571: color = RGBColor(26,58,92) if level == 1 else RGBColor(46,80,130)
+572: for run in h.runs:
+573: run.font.color.rgb = color
+574: return h
+575: def add_table(doc, headers, rows, col_widths=None):
+576: table = doc.add_table(rows=1, cols=len(headers))
+577: table.style = 'Table Grid'
+578: hdr_row = table.rows[0]
+579: for i, h in enumerate(headers):
+580: cell = hdr_row.cells[i]
+581: shade_cell(cell, '1A3A5C')
+582: p = cell.paragraphs[0]
+583: p.clear()
+584: run = p.add_run(h)
+585: run.bold = True
+586: run.font.color.rgb = RGBColor(255,255,255)
+587: run.font.size = Pt(9)
+588: for ri, row_data in enumerate(rows):
+589: row = table.add_row()
+590: fill = 'F0F5FB' if ri % 2 == 1 else 'FFFFFF'
+591: for i, val in enumerate(row_data):
+592: cell = row.cells[i]
+593: shade_cell(cell, fill)
+594: p = cell.paragraphs[0]
+595: p.clear()
+596: run = p.add_run(str(val))
+597: run.font.size = Pt(9)
+598: if col_widths:
+599: for row in table.rows:
+600: for i, cell in enumerate(row.cells):
+601: if i < len(col_widths):
+602: cell.width = col_widths[i]
+603: doc.add_paragraph()
+604: return table
+605: def add_note(doc, text):
+606: p = doc.add_paragraph()
+607: p.paragraph_format.left_indent = Cm(0.5)
+608: run = p.add_run('Note: ' + text)
+609: run.font.size = Pt(9.5)
+610: run.font.italic = True
+611: run.font.color.rgb = RGBColor(0,80,160)
+612: def body(doc, text):
+613: p = doc.add_paragraph(text)
+614: for run in p.runs:
+615: run.font.size = Pt(10.5)
+616: def set_margins(doc):
+617: for sec in doc.sections:
+618: sec.top_margin = Cm(2.5)
+619: sec.bottom_margin = Cm(2.0)
+620: sec.left_margin = Cm(2.5)
+621: sec.right_margin = Cm(2.0)
+622: # ═══════════════════════════════════════════════════
+623: # DOC 1 – Backend Technical Documentation
+624: # ═══════════════════════════════════════════════════
+625: def build_backend():
+626: doc = Document()
+627: set_margins(doc)
+628: # Cover
+629: doc.add_paragraph()
+630: p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+631: r = p.add_run('NPD Backend'); r.bold=True; r.font.size=Pt(32); r.font.color.rgb=RGBColor(26,58,92)
+632: p2 = doc.add_paragraph(); p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+633: r2 = p2.add_run('New Product Development — Technical Documentation')
+634: r2.font.size=Pt(15); r2.font.color.rgb=RGBColor(46,134,222)
+635: doc.add_paragraph()
+636: pm = doc.add_paragraph(); pm.alignment = WD_ALIGN_PARAGRAPH.CENTER
+637: pm.add_run('Project: Pittie NPD Backend\nStack: FastAPI · SQLAlchemy · MySQL · APScheduler\nVersion: 1.0.0 | March 2026')
+638: doc.add_page_break()
+639: # 1. Overview
+640: add_heading(doc,'1. Project Overview')
+641: add_heading(doc,'1.1 Introduction',2)
+642: body(doc,'The Pittie NPD Backend is a RESTful API system built with FastAPI to support the New Product Development lifecycle for Pittie Group. It manages every phase — from concept brief, R&D formulation, legal compliance, packaging design, artwork initiation, and plant trials — governed by a multi-step workflow approval engine. It also integrates with an external ERP database to pull EAN, Packaging Material, and Raw Material master data via stored procedures on a daily automated schedule.')
+643: add_heading(doc,'1.2 Technology Stack',2)
+644: add_table(doc, ['Component','Technology','Version'], [
+645: ('Web Framework','FastAPI','>= 0.115.0'),
+646: ('ASGI Server','Uvicorn (standard)','>= 0.32.0'),
+647: ('ORM','SQLAlchemy','>= 2.0.36'),
+648: ('Database Driver','PyMySQL','>= 1.1.0'),
+649: ('Migrations','Alembic','>= 1.14.0'),
+650: ('Data Validation','Pydantic V2','>= 2.10.0'),
+651: ('Authentication','python-jose + passlib[bcrypt] + PyJWT','JWT HS256'),
+652: ('Background Jobs','APScheduler (BackgroundScheduler)','>= 3.10.0'),
+653: ('File Uploads','python-multipart + StaticFiles','Served at /static/uploads'),
+654: ('Config Management','python-dotenv','.env file based'),
+655: ], [Cm(4.5),Cm(6.5),Cm(5)])
+656: add_heading(doc,'1.3 Directory Structure',2)
+657: p = doc.add_paragraph()
+658: r = p.add_run(
+659: 'pittie_npd_backend/\n'
+660: ' app/\n'
+661: ' main.py - App factory, lifespan, router registration\n'
+662: ' config.py - Settings class from .env\n'
+663: ' scheduler.py - APScheduler daily sync job\n'
+664: ' database/ - Engine, Base, SessionLocal, External connection\n'
+665: ' models/ - 23 SQLAlchemy ORM models\n'
+666: ' schemas/ - 23 Pydantic V2 schema files\n'
+667: ' routers/ - 24 FastAPI APIRouter modules\n'
+668: ' services/ - 6 business logic service files\n'
+669: ' repositories/ - Data access layer\n'
+670: ' utils/ - Helper utilities\n'
+671: ' alembic/ - Migration environment\n'
+672: ' requirements.txt\n'
+673: ' uploads/ - Runtime file storage'
+674: )
+675: r.font.name='Courier New'; r.font.size=Pt(9)
+676: doc.add_page_break()
+677: # 2. Architecture
+678: add_heading(doc,'2. System Architecture')
+679: add_heading(doc,'2.1 Layered Architecture',2)
+680: add_table(doc, ['Layer','Location','Responsibility'], [
+681: ('Router Layer','app/routers/','HTTP handling, validation, response serialization'),
+682: ('Service Layer','app/services/','Business logic and orchestration'),
+683: ('Repository Layer','app/repositories/','Direct DB queries via SQLAlchemy'),
+684: ('Model Layer','app/models/','SQLAlchemy ORM table definitions'),
+685: ], [Cm(4),Cm(4.5),Cm(7.5)])
+686: add_heading(doc,'2.2 Application Startup',2)
+687: body(doc,'Startup (lifespan context): (1) Creates all DB tables via Base.metadata.create_all(). (2) Starts APScheduler background job. (3) On shutdown: stops scheduler gracefully. 40+ API routers registered. Static files served at /static/uploads.')
+688: add_heading(doc,'2.3 Environment Variables',2)
+689: add_table(doc, ['Variable','Default','Purpose'], [
+690: ('DATABASE_URL','mysql+pymysql://root:root@localhost/npd','Primary MySQL connection'),
+691: ('EXTERNAL_DB_URL','mysql+pymysql://root:root@localhost/external_db','External ERP DB'),
+692: ('SP_EAN_NAME','sp_GetEANData','Stored proc for EAN'),
+693: ('SP_PM_NAME','sp_GetPMData','Stored proc for PM'),
+694: ('SP_RM_NAME','sp_GetRMData','Stored proc for RM'),
+695: ('SYNC_CRON_HOUR','0 (midnight UTC)','Daily sync schedule hour'),
+696: ('SECRET_KEY','your-secret-key-here','JWT signing key'),
+697: ('DEBUG','True','Debug mode'),
+698: ], [Cm(4.5),Cm(6),Cm(5.5)])
+699: add_note(doc,'Production: Set SECRET_KEY to a strong random value and DEBUG=False. Never commit .env to source control.')
+700: doc.add_page_break()
+701: # 3. Database Models
+702: add_heading(doc,'3. Database Models')
+703: add_heading(doc,'3.1 User Model — table: users',2)
+704: add_table(doc, ['Field','Type','Notes'], [
+705: ('id','Integer PK','Auto-increment primary key'),
+706: ('first_name, last_name','String(100)','Full name'),
+707: ('user_name','String(100) UNIQUE','Login username'),
+708: ('user_code','String(50) UNIQUE','Employee code'),
+709: ('email','String(150) UNIQUE','Validated email'),
+710: ('phone_number','String(20)','Contact number'),
+711: ('department_id, role_id','Integer FK','Links to departments and roles'),
+712: ('hashed_password','String(255)','bcrypt hashed password'),
+713: ('is_active','Boolean=True','Soft deactivation flag'),
+714: ('created_at, updated_at','DateTime','Audit timestamps'),
+715: ], [Cm(5),Cm(4),Cm(7)])
+716: add_heading(doc,'3.2 Master Data Models',2)
+717: body(doc,'All master entities extend MasterBase (abstract) with: id, code (unique), name, status (Boolean), created_at, updated_at.')
+718: add_table(doc, ['Model','Table','Extra Fields'], [
+719: ('Department','departments','—'),
+720: ('StepMaster','step_master','step_order, department_id (FK)'),
+721: ('Role','roles','—'),
+722: ('Brand','brands','—'),
+723: ('UOM','uoms','Unit of Measure'),
+724: ('Category','categories','brand_id (FK)'),
+725: ('TargetGroup','target_groups','brand_id, category_id (FKs)'),
+726: ('Zone / Depot','zones, depots','Depot: zone_id (FK)'),
+727: ('Plant','plants','plantType (String)'),
+728: ('PackagingType, SKUType, SKUSubType, SKUPackagingType','respective tables','Standard MasterBase fields'),
+729: ('FormOfProduct, MaterialType, MarketType','respective tables','Standard MasterBase fields'),
+730: ('FileUploadSection','file_upload_sections','File upload section grouping'),
+731: ], [Cm(5),Cm(4),Cm(7)])
+732: add_heading(doc,'3.3 Concept Brief — table: concept_briefs',2)
+733: add_table(doc, ['Field','Type','Notes'], [
+734: ('id','Integer PK','—'),
+735: ('create_type','String(100)','Type of concept creation'),
+736: ('name','String(200) indexed','Concept name'),
+737: ('brand_id, category_id, target_group_id','Integer FKs','Master data references'),
+738: ('rd_brief, pdd_brief, mfg_brief','Text','Department-specific briefs'),
+739: ('file_path, file_id','String / Integer','Attached document'),
+740: ('status','String(50)','PENDING / APPROVED / REJECTED / PUSHBACK'),
+741: ('current_step_id','FK → workflow_steps','Current workflow position'),
+742: ('created_at, updated_at','DateTime','Audit timestamps'),
+743: ], [Cm(5.5),Cm(4),Cm(6.5)])
+744: add_heading(doc,'3.4 Workflow Models',2)
+745: add_table(doc, ['Model','Table','Key Fields'], [
+746: ('WorkflowStep','workflow_steps','step_name, step_order (unique), is_parallel'),
+747: ('StepDepartment','step_departments','step_id, department_id, is_mandatory, sequence_order'),
+748: ('ConceptStep','concept_steps','concept_id, step_id, status, started_at, completed_at'),
+749: ('StepAssignment','step_assignments','concept_step_id, user_id, department_id, status, remarks'),
+750: ('WorkflowLog','workflow_logs','concept_id, step_id, user_id, action, from_step, to_step'),
+751: ], [Cm(4),Cm(4.5),Cm(7.5)])
+752: add_heading(doc,'3.5 NPD Stage Models',2)
+753: body(doc,'All stage models include: concept_id (FK), user_id (FK), created_at, updated_at, deleted_at (soft delete).')
+754: add_table(doc, ['Stage','Table','Key Fields'], [
+755: ('Packaging & Product Format','packaging_and_product_formats','packaging_type_id, form_of_product_id, material_type_id'),
+756: ('Legal Compliance','legal_compliances','regulatory_compliance_verified_status, special_claims_verified_status'),
+757: ('Claim Validation','claim_validations','claim_validation_status (bool)'),
+758: ('Material Selection','material_selections','material_selection_status (bool)'),
+759: ('R&D Formulation','rnd_formulations','rndformulationstatus (bool), file_id'),
+760: ('PDD Formulation','pdd_formulations','pddformulationstatus (bool), file_id'),
+761: ('Stability Testing','stability_testings','stabilityteststatus (bool), file_id'),
+762: ('Transit Trial','transit_trials','transit_trial_done (bool), file_id'),
+763: ('Trial Mold','trial_molds','trial_mold_done (bool), file_id'),
+764: ('Artwork Initiation','artwork_initiations','artwork_name, artwork_pending_status, artwork_initiation_status'),
+765: ('Plant Trial','plant_trials','plant_trial_done, cut_status, plant_id (FK)'),
+766: ], [Cm(5),Cm(5),Cm(6)])
+767: add_heading(doc,'3.6 External Sync Models',2)
+768: add_table(doc, ['Model','Table','Key Fields'], [
+769: ('EANMaster','ean_master','ean_code (unique), description, uom, brand, synced_at'),
+770: ('PMMaster','pm_master','pm_code (unique), description, uom, pm_type, synced_at'),
+771: ('RMMaster','rm_master','rm_code (unique), description, uom, category, synced_at'),
+772: ('SyncLog','sync_logs','table_name, status, inserted, updated, error_message, synced_at'),
+773: ('MasterDeleteLog','master_delete_logs','table_name, record_id, deleted_at, all_data (JSON)'),
+774: ], [Cm(4),Cm(4.5),Cm(7.5)])
+775: doc.add_page_break()
+776: # 4. API Endpoints
+777: add_heading(doc,'4. API Modules & Endpoints')
+778: add_heading(doc,'4.1 User & Authentication APIs',2)
+779: add_table(doc, ['Method','Endpoint','Description'], [
+780: ('POST','/users/register','Register new user (bcrypt password)'),
+781: ('POST','/users/login','Login and receive JWT token'),
+782: ('GET','/users/','List all active users'),
+783: ('GET','/users/{id}','Get user by ID'),
+784: ('PUT','/users/{id}','Update user profile'),
+785: ('DELETE','/users/{id}','Deactivate user account'),
+786: ], [Cm(2.5),Cm(5),Cm(8.5)])
+787: add_heading(doc,'4.2 Master Data APIs (Generic Pattern)',2)
+788: add_table(doc, ['Method','Pattern','Description'], [
+789: ('POST','/{entity}/','Create master record'),
+790: ('GET','/{entity}/','List all records'),
+791: ('GET','/{entity}/{id}','Get by ID'),
+792: ('PUT','/{entity}/{id}','Update record'),
+793: ('DELETE','/{entity}/{id}','Soft delete with JSON audit log'),
+794: ], [Cm(2.5),Cm(5),Cm(8.5)])
+795: add_heading(doc,'4.3 Concept Brief APIs',2)
+796: add_table(doc, ['Method','Endpoint','Description'], [
+797: ('POST','/concepts/','Create new concept brief'),
+798: ('GET','/concepts/','List all concept briefs'),
+799: ('GET','/concepts/{id}','Get concept with full detail'),
+800: ('PUT','/concepts/{id}','Update concept'),
+801: ('DELETE','/concepts/{id}','Delete concept'),
+802: ], [Cm(2.5),Cm(5),Cm(8.5)])
+803: add_heading(doc,'4.4 Workflow APIs',2)
+804: add_table(doc, ['Method','Endpoint','Description'], [
+805: ('POST','/workflow/steps/','Create workflow step'),
+806: ('GET','/workflow/steps/','List all steps (ordered)'),
+807: ('POST','/workflow/concepts/{id}/start','Start concept through workflow'),
+808: ('POST','/workflow/concepts/{id}/action','Perform APPROVE / REJECT / PUSHBACK'),
+809: ('GET','/workflow/concepts/{id}/status','Full workflow status and history'),
+810: ('GET','/workflow/user/{user_id}/pending','Get pending approvals for user'),
+811: ], [Cm(2.5),Cm(7),Cm(6.5)])
+812: add_heading(doc,'4.5 NPD Stage APIs',2)
+813: add_table(doc, ['Stage Module','Router File','Base Path'], [
+814: ('Packaging & Product Format','packaging_and_product_format_router.py','/packaging-product-format'),
+815: ('Legal Compliance','legal_compliance_router.py','/legal-compliance'),
+816: ('Claim Validation','claim_validation_router.py','/claim-validation'),
+817: ('Material Selection','material_selection_router.py','/material-selection'),
+818: ('R&D Formulation','rnd_formulation_router.py','/rnd-formulation'),
+819: ('PDD Formulation','pdd_formulation_router.py','/pdd-formulation'),
+820: ('Stability Testing','stability_testing_router.py','/stability-testing'),
+821: ('Transit Trial','transit_trial_router.py','/transit-trial'),
+822: ('Trial Mold','trial_mold_router.py','/trial-mold'),
+823: ('Artwork Initiation','artwork_initiation_router.py','/artwork-initiation'),
+824: ('Plant Trial','plant_trial_router.py','/plant-trial'),
+825: ], [Cm(5.5),Cm(6),Cm(4.5)])
+826: body(doc,'Each stage: POST /{stage}/ · GET /{stage}/concept/{conceptid} · GET /{stage}/{id} · PUT /{stage}/{id} · DELETE /{stage}/{id} (soft delete).')
+827: add_heading(doc,'4.6 File Management APIs',2)
+828: add_table(doc, ['Method','Endpoint','Description'], [
+829: ('POST','/files/upload','Upload file (multipart/form-data), returns file_id'),
+830: ('GET','/files/{id}','Get file metadata'),
+831: ('DELETE','/files/{id}','Delete file record and physical file'),
+832: ('GET','/static/uploads/{filename}','Download actual file (static mount)'),
+833: ], [Cm(2.5),Cm(6),Cm(7.5)])
+834: doc.add_page_break()
+835: # 5. Sync
+836: add_heading(doc,'5. External Data Synchronization')
+837: add_heading(doc,'5.1 Sync Service Architecture',2)
+838: add_table(doc, ['Data Type','Stored Procedure','Target Table','Unique Key'], [
+839: ('EAN (Barcode)','sp_GetEANData','ean_master','ean_code'),
+840: ('Packaging Material','sp_GetPMData','pm_master','pm_code'),
+841: ('Raw Material','sp_GetRMData','rm_master','rm_code'),
+842: ], [Cm(4),Cm(4.5),Cm(3.5),Cm(4)])
+843: body(doc,'sync_all() runs all three syncs (upsert logic) and returns insert/update counts and errors per table. Results logged in sync_logs table.')
+844: add_heading(doc,'5.2 APScheduler Configuration',2)
+845: body(doc,'BackgroundScheduler fires _run_daily_sync() using CronTrigger at SYNC_CRON_HOUR (default 0 = midnight UTC). Opens two DB sessions, calls sync_all(), logs result, closes sessions in finally block.')
+846: add_table(doc, ['Event','Action'], [
+847: ('App Startup','start_scheduler() called in lifespan context'),
+848: ('Daily at SYNC_CRON_HOUR','_run_daily_sync() — EAN + PM + RM sync'),
+849: ('App Shutdown','stop_scheduler() — graceful shutdown (wait=False)'),
+850: ('Manual Trigger','POST /sync/trigger API endpoint'),
+851: ], [Cm(6),Cm(10)])
+852: add_heading(doc,'5.3 Sync API Endpoints',2)
+853: add_table(doc, ['Method','Endpoint','Description'], [
+854: ('POST','/sync/trigger','Manually trigger full EAN/PM/RM sync'),
+855: ('GET','/sync/logs','View last N sync run logs'),
+856: ('GET','/sync/ean','List all synced EAN records'),
+857: ('GET','/sync/pm','List all synced PM records'),
+858: ('GET','/sync/rm','List all synced RM records'),
+859: ], [Cm(2.5),Cm(5),Cm(8.5)])
+860: add_note(doc,'Change SYNC_CRON_HOUR in .env to adjust schedule (e.g., SYNC_CRON_HOUR=2 for 2:00 AM UTC).')
+861: doc.add_page_break()
+862: # 6. Deployment
+863: add_heading(doc,'6. Deployment & Security')
+864: add_heading(doc,'6.1 Installation & Running',2)
+865: p = doc.add_paragraph()
+866: r = p.add_run(
+867: 'python -m venv venv\n'
+868: 'venv\\Scripts\\activate\n'
+869: 'pip install -r requirements.txt\n\n'
+870: '# Development\n'
+871: 'uvicorn app.main:app --reload --host 0.0.0.0 --port 8000\n\n'
+872: '# Production (4 workers)\n'
+873: 'uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4'
+874: )
+875: r.font.name='Courier New'; r.font.size=Pt(9)
+876: add_heading(doc,'6.2 Database Migrations (Alembic)',2)
+877: p = doc.add_paragraph()
+878: r = p.add_run(
+879: 'alembic revision --autogenerate -m "describe change"\n'
+880: 'alembic upgrade head\n'
+881: 'alembic downgrade -1'
+882: )
+883: r.font.name='Courier New'; r.font.size=Pt(9)
+884: add_heading(doc,'6.3 JWT Auth & CORS',2)
+885: body(doc,'Tokens signed with HS256 using SECRET_KEY. Passwords hashed with bcrypt. Protected routes require: Authorization: Bearer <token>. CORS allows all origins (*) — restrict to specific domains in production.')
+886: add_heading(doc,'6.4 Summary Metrics',2)
+887: add_table(doc, ['Metric','Value'], [
+888: ('Total Database Tables','35+'),
+889: ('Total API Routers','40+'),
+890: ('NPD Stage Modules','11 (Packaging → Plant Trial)'),
+891: ('Master Data Entities','15+'),
+892: ('Workflow Tables','5 (Steps, Departments, ConceptSteps, Assignments, Logs)'),
+893: ('External Sync Tables','3 (EAN, PM, RM)'),
+894: ('Background Jobs','1 (Daily nightly sync)'),
+895: ('Authentication','JWT HS256 + bcrypt'),
+896: ('API Docs','Swagger: /docs | ReDoc: /redoc'),
+897: ], [Cm(8),Cm(8)])
+898: path = os.path.join(OUT_DIR, 'NPD_Backend_Documentation.docx')
+899: doc.save(path)
+900: print(f'Saved: {path}')
+901: # ═══════════════════════════════════════════════════
+902: # DOC 2 – Schemas Documentation
+903: # ═══════════════════════════════════════════════════
+904: def build_schemas():
+905: doc = Document()
+906: set_margins(doc)
+907: doc.add_paragraph()
+908: p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+909: r = p.add_run('NPD Backend — Schemas Documentation')
+910: r.bold=True; r.font.size=Pt(28); r.font.color.rgb=RGBColor(26,58,92)
+911: p2 = doc.add_paragraph(); p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+912: r2 = p2.add_run('Pydantic V2 Request & Response Schemas Reference')
+913: r2.font.size=Pt(14); r2.font.color.rgb=RGBColor(46,134,222)
+914: doc.add_paragraph()
+915: pm = doc.add_paragraph(); pm.alignment = WD_ALIGN_PARAGRAPH.CENTER
+916: pm.add_run('Total Schema Files: 23 | Framework: Pydantic V2 | March 2026')
+917: add_note(doc,'Legend: REQUIRED = must be supplied | Optional = has default | Read-only = response only')
+918: doc.add_page_break()
+919: # 1. User
+920: add_heading(doc,'1. User & Authentication Schemas')
+921: body(doc,'File: app/schemas/user_schema.py')
+922: add_heading(doc,'UserBase (shared fields)',2)
+923: add_table(doc, ['Field','Type','Required','Notes'], [
+924: ('first_name','str','REQUIRED','User first name'),
+925: ('last_name','str','REQUIRED','User last name'),
+926: ('user_name','str','REQUIRED','Unique login username'),
+927: ('user_code','str','REQUIRED','Unique employee/system code'),
+928: ('email','EmailStr','REQUIRED','Validated email format'),
+929: ('phone_number','str','Optional','Contact number'),
+930: ('department_id','int','Optional','FK → departments'),
+931: ('role_id','int','Optional','FK → roles'),
+932: ], [Cm(4),Cm(3),Cm(2.5),Cm(6.5)])
+933: add_heading(doc,'Schema Variants',2)
+934: add_table(doc, ['Schema','Description'], [
+935: ('UserCreate','Inherits UserBase + password: str (plain text; hashed server-side)'),
+936: ('UserUpdate','All fields optional + is_active: bool'),
+937: ('UserResponse','Adds id: int, is_active: bool, created_at, updated_at (from_attributes=True)'),
+938: ('LoginRequest','user_code: str, password: str — POST /users/login body'),
+939: ('TokenResponse','access_token: str, token_type: str="bearer", user: UserResponse'),
+940: ], [Cm(4.5),Cm(11.5)])
+941: doc.add_page_break()
+942: # 2. Master
+943: add_heading(doc,'2. Master Data Schemas')
+944: body(doc,'File: app/schemas/master_schema.py')
+945: add_heading(doc,'MasterCreate / MasterUpdate / MasterResponse',2)
+946: add_table(doc, ['Field','Type','Create','Update','Response'], [
+947: ('code','str','REQUIRED','Optional','Yes'),
+948: ('name','str','REQUIRED','Optional','Yes'),
+949: ('status','bool=True','Optional','Optional','Yes'),
+950: ('id','int','—','—','Read-only'),
+951: ('created_at','datetime','—','—','Read-only'),
+952: ('updated_at','datetime?','—','—','Read-only'),
+953: ], [Cm(3.5),Cm(3),Cm(2.5),Cm(2.5),Cm(4.5)])
+954: add_note(doc,'All Response schemas use Config: from_attributes = True (Pydantic V2 ORM mode).')
+955: add_heading(doc,'Extended Master Schemas',2)
+956: add_table(doc, ['Schema Group','Extra Fields'], [
+957: ('Category (Create/Update/Response)','brand_id: int — FK to brands'),
+958: ('TargetGroup (Create/Update/Response)','brand_id: int, category_id: int'),
+959: ('Depot (Create/Update/Response)','zone_id: int — FK to zones'),
+960: ('StepMaster (Create/Update/Response)','step_order: int, department_id: int'),
+961: ('Plant (Create/Update/Response)','plantType: str — e.g. "Manufacturing"'),
+962: ], [Cm(5.5),Cm(10.5)])
+963: add_heading(doc,'Utility Schemas',2)
+964: add_table(doc, ['Schema','Fields','Purpose'], [
+965: ('DeleteResponse','success: bool, message: str, type: str?','Returned by all DELETE endpoints (type = soft/hard)'),
+966: ('MasterDeleteLogResponse','id, table_name, record_id, record_code, record_name, deleted_at, deleted_by, all_data (JSON)','Full audit record of deletions'),
+967: ], [Cm(4.5),Cm(7),Cm(4.5)])
+968: doc.add_page_break()
+969: # 3. Concept
+970: add_heading(doc,'3. Concept Brief Schemas')
+971: body(doc,'File: app/schemas/concept_schema.py')
+972: add_table(doc, ['Field','Type','Required','Notes'], [
+973: ('create_type','str','REQUIRED','Type of concept creation'),
+974: ('name','str','REQUIRED','Concept name (DB indexed)'),
+975: ('description','str?','Optional','Detailed description'),
+976: ('brand_id','int','REQUIRED','FK → brands'),
+977: ('category_id','int','REQUIRED','FK → categories'),
+978: ('target_group_id','int','REQUIRED','FK → target_groups'),
+979: ('rd_brief','str?','Optional','R&D department brief text'),
+980: ('pdd_brief','str?','Optional','PDD department brief text'),
+981: ('mfg_brief','str?','Optional','Manufacturing brief text'),
+982: ('file_path','str?','Optional','Attached document path'),
+983: ('file_id','int?','Optional','FK → files'),
+984: ('current_step_id','int?','Optional','FK → workflow_steps (current position)'),
+985: ], [Cm(4),Cm(2.5),Cm(2.5),Cm(7)])
+986: add_heading(doc,'Concept Schema Variants',2)
+987: add_table(doc, ['Schema','Notes'], [
+988: ('ConceptBriefCreate','Inherits base; file_id optional'),
+989: ('ConceptBriefUpdate','All fields optional for partial updates'),
+990: ('ConceptBriefStatusUpdate','status: str only — APPROVED / REJECTED / PUSHBACK / PENDING'),
+991: ('ConceptBriefResponse','Adds id, status, created_at, updated_at'),
+992: ], [Cm(5),Cm(11)])
+993: # 4. Workflow
+994: add_heading(doc,'4. Workflow Schemas')
+995: body(doc,'File: app/schemas/workflow_schema.py')
+996: add_heading(doc,'WorkflowStep & StepDepartment',2)
+997: add_table(doc, ['Field','Type','Required','Notes'], [
+998: ('step_name','str','REQUIRED','Display name'),
+999: ('step_order','int','REQUIRED','Unique ordering integer'),
+1000: ('is_parallel','bool=False','Optional','Allow parallel dept approvals'),
+1001: ('step_id','int','REQUIRED','FK → workflow_steps (StepDepartment)'),
+1002: ('department_id','int','REQUIRED','FK → departments (StepDepartment)'),
+1003: ('is_mandatory','bool=True','Optional','Mandatory dept approval flag'),
+1004: ('sequence_order','int?','Optional','Order within parallel step'),
+1005: ], [Cm(4),Cm(3),Cm(2.5),Cm(6.5)])
+1006: add_heading(doc,'Action & Response Schemas',2)
+1007: add_table(doc, ['Schema','Fields','Purpose'], [
+1008: ('WorkflowActionRequest','action: str (APPROVE/REJECT/PUSHBACK), remarks: str?','POST .../action body'),
+1009: ('WorkflowStatusResponse','concept_id, current_step_id?, current_step_name?, status','Current position'),
+1010: ('PendingUserResponse','user_id, username, email, department_id, department_name, step_assignment_id','Pending approvals'),
+1011: ('WorkflowLogResponse','id, concept_id, step_id, user_id, action, from_step?, to_step?, remarks?, created_at','Audit trail'),
+1012: ], [Cm(5),Cm(6.5),Cm(4.5)])
+1013: doc.add_page_break()
+1014: # 5. Target Audience & SKU
+1015: add_heading(doc,'5. Target Audience & SKU Schemas')
+1016: body(doc,'Files: target_audience_schema.py | target_skus_schema.py')
+1017: add_table(doc, ['Field (TargetAudience)','Type','Notes'], [
+1018: ('concept_id','int REQUIRED','FK → concept_briefs'),
+1019: ('market_type_ids','List[int]?','FK list → market_types'),
+1020: ('target_market_ids','List[int]?','FK list → target_markets'),
+1021: ('audience_type_ids','List[int]?','FK list → audience_types'),
+1022: ('distribution_channel_ids','List[int]?','FK list → distribution_channels'),
+1023: ('sku_type','str?','SKU type string value'),
+1024: ('sku_sub_type_ids','List[int]?','FK list → sku_sub_types'),
+1025: ('zone_ids','List[int]?','FK list → zones'),
+1026: ('depot_ids','List[int]?','FK list → depots'),
+1027: ], [Cm(5.5),Cm(3),Cm(7.5)])
+1028: add_note(doc,'TargetAudienceFullResponse extends Response with resolved List[MasterInfo] objects (id + name) for all ID-list fields.')
+1029: add_table(doc, ['Field (TargetSKU)','Type','Notes'], [
+1030: ('concept_id','int REQUIRED','FK → concept_briefs'),
+1031: ('sku_packaging_type_id','int?','FK → sku_packaging_types'),
+1032: ('form_of_product_id','int?','FK → form_of_products'),
+1033: ('pack_size','str?','Pack size description'),
+1034: ('uom_id','int?','FK → uoms'),
+1035: ('mrp','float?','Maximum Retail Price'),
+1036: ], [Cm(5.5),Cm(3),Cm(7.5)])
+1037: # 6. NPD Stages
+1038: add_heading(doc,'6. NPD Stage Schemas')
+1039: body(doc,'All stage schemas follow 4-class pattern: Base → Create → Update → Response (+ LogResponse for audit).')
+1040: add_table(doc, ['Common Field','Type','Notes'], [
+1041: ('concept_id','int REQUIRED in Create','FK → concept_briefs (omitted in Update)'),
+1042: ('user_id','int? Optional','FK → users'),
+1043: ('file_id','int? Optional','FK → files (for document upload)'),
+1044: ('created_at','datetime Read-only','Server-side timestamp'),
+1045: ('updated_at','datetime? Read-only','Set on update'),
+1046: ('deleted_at','datetime? Read-only','Soft delete timestamp (some stages)'),
+1047: ], [Cm(4),Cm(4),Cm(8)])
+1048: add_heading(doc,'Stage-Specific Fields',2)
+1049: add_table(doc, ['Stage Schema','Unique Status Field(s)','Notes'], [
+1050: ('PackagingAndProductFormat','packaging_type_id, form_of_product_id, material_type_id, status: str="active"','Response includes resolved *_name fields'),
+1051: ('LegalCompliance','regulatory_compliance_verified_status: str?, special_claims_verified_status: str?, remarks: str?','String status fields'),
+1052: ('ClaimValidation','claim_validation_status: bool=False, remarks: str?','Boolean completion flag'),
+1053: ('MaterialSelection','material_type_id: int?, material_selection_status: bool=False','—'),
+1054: ('RndFormulation','rndformulationstatus: bool=False, file_id: int?','LogResponse: rnd_formulation_id, action'),
+1055: ('PDDFormulation','pddformulationstatus: bool=False, file_id: int?','LogResponse: pdd_formulation_id, action'),
+1056: ('StabilityTesting','stabilityteststatus: bool=False, file_id: int?','LogResponse: stability_testing_id, action'),
+1057: ('TransitTrial','transit_trial_done: bool=False, file_id: int?','LogResponse: transit_trial_id, action'),
+1058: ('TrialMold','trial_mold_done: bool=False, file_id: int?','—'),
+1059: ('ArtworkInitiation','artwork_name: str?, artwork_description: str?, artwork_pending_status: bool=False, artwork_initiation_status: bool=False','Update allows deleted_at for soft delete'),
+1060: ('PlantTrial','plant_id: int?, plant_trial_done: bool=False, cut_status: bool=False','LogResponse: plant_trial_id, action'),
+1061: ], [Cm(4.5),Cm(5.5),Cm(6)])
+1062: doc.add_page_break()
+1063: # 7. Sync, File, Supporting
+1064: add_heading(doc,'7. External Sync Schemas (Read-Only)')
+1065: body(doc,'File: app/schemas/master_schema.py — all response-only schemas.')
+1066: add_table(doc, ['Schema','Key Fields','Notes'], [
+1067: ('EANMasterResponse','id, ean_code: str, description, uom, brand, status: bool, synced_at','EAN barcode data from ERP'),
+1068: ('PMMasterResponse','id, pm_code: str, description, uom, pm_type, status: bool, synced_at','Packaging material from ERP'),
+1069: ('RMMasterResponse','id, rm_code: str, description, uom, category, status: bool, synced_at','Raw material from ERP'),
+1070: ('SyncLogResponse','id, table_name, status, inserted: int, updated: int, error_message?, synced_at','One sync run result per table'),
+1071: ('SyncResultResponse','ean: dict?, pm: dict?, rm: dict?, message: str="Sync complete"','Combined result of full sync'),
+1072: ], [Cm(4.5),Cm(7.5),Cm(4)])
+1073: add_heading(doc,'8. File Schema')
+1074: body(doc,'File: app/schemas/file_schema.py')
+1075: add_table(doc, ['Schema','Fields','Notes'], [
+1076: ('FileCreate','file_name: str, file_path: str, section_id: int?','Set server-side on upload'),
+1077: ('FileResponse','id, file_name, file_path, section_id?, created_at','Returned after upload / GET'),
+1078: ], [Cm(4),Cm(7),Cm(5)])
+1079: add_heading(doc,'9. Supporting Schemas')
+1080: add_heading(doc,'ConceptAssignment — concept_assignment_schema.py',2)
+1081: add_table(doc, ['Field','Type','Notes'], [
+1082: ('concept_id','int REQUIRED','FK → concept_briefs'),
+1083: ('step_id','int REQUIRED','FK → workflow_steps'),
+1084: ('user_id','int REQUIRED','FK → users (assigned approver)'),
+1085: ('department_id','int REQUIRED','FK → departments'),
+1086: ], [Cm(4),Cm(4),Cm(8)])
+1087: add_heading(doc,'RequiredClaims — required_claims_schema.py',2)
+1088: add_table(doc, ['Field','Type','Notes'], [
+1089: ('concept_id','int REQUIRED','FK → concept_briefs'),
+1090: ('claim_text','str? Optional','Text of the required claim'),
+1091: ('status','bool=True','Active flag'),
+1092: ], [Cm(4),Cm(4),Cm(8)])
+1093: add_heading(doc,'SpecialClaim — special_claim_schema.py',2)
+1094: add_table(doc, ['Field','Type','Notes'], [
+1095: ('concept_id','int REQUIRED','FK → concept_briefs'),
+1096: ('claim','str? Optional','Claim text/description'),
+1097: ('status','bool=True','Active flag'),
+1098: ], [Cm(4),Cm(4),Cm(8)])
+1099: add_heading(doc,'RegulatoryCompliance — regulatory_compliance_schema.py',2)
+1100: add_table(doc, ['Field','Type','Notes'], [
+1101: ('concept_id','int REQUIRED','FK → concept_briefs'),
+1102: ('compliance_item','str? Optional','Compliance description'),
+1103: ('status','bool=True','Active flag'),
+1104: ], [Cm(4),Cm(4),Cm(8)])
+1105: add_heading(doc,'10. Schema Conventions Summary')
+1106: add_table(doc, ['Convention','Description'], [
+1107: ('XxxBase','Shared user-settable fields with sensible defaults'),
+1108: ('XxxCreate','POST body — inherits Base; almost identical'),
+1109: ('XxxUpdate','PUT body — ALL fields Optional (supports partial updates)'),
+1110: ('XxxResponse','API response — adds id, timestamps; from_attributes=True'),
+1111: ('XxxLogResponse','Audit log variant — adds action: str and parent FK id'),
+1112: ('from_attributes=True','Pydantic V2 Config enabling ORM model → schema serialization'),
+1113: ('Boolean status defaults','False = "not started"; True = "active/enabled"'),
+1114: ('List fields (e.g. market_type_ids)','Default None (not empty list) in Base/Create'),
+1115: ], [Cm(5),Cm(11)])
+1116: path = os.path.join(OUT_DIR, 'NPD_Schemas_Documentation.docx')
+1117: doc.save(path)
+1118: print(f'Saved: {path}')
+1119: if __name__ == '__main__':
+1120: build_backend()
+1121: build_schemas()
+1122: print('Both Word documents generated!')
+
+--- Tables ---

@@ -1,0 +1,23 @@
+﻿--- Paragraphs ---
+1: Build a full-stack authentication system with a split-screen login UI matching the provided design, using Next.js with Tailwind for the frontend and FastAPI with MySQL for the backend. Implement login using userCode and password with JWT authentication and role-based redirection for multiple portals (admin, vendor, user).
+
+page 2 
+after login its move to the dashboard of multiple portals. In that one of the portal is npd.  Just need cards for each portals names after . now its have 2 portals one for user and master management. And another for npd portal. Usermanagement cards only shown the user logined as adimin.
+
+page 3 
+
+
+Build a workflow management dashboard based on the provided UI using Next.js (Tailwind) and FastAPI (MySQL), displaying projects with multi-stage progress tracking. Each stage should support actions like approve, reject, pushback, and hold, with role-based access and status updates reflected in real time.
+4: Status logic (for dashboard filter):
+5: Delayed:
+if current_date > expected_completion_date AND status != Completed 
+6: Due Soon:
+if current_date <= expected_completion_date
+AND expected_completion_date - current_date <= configurable_days (e.g., 3 days)
+AND status != Completed 
+7: All:
+9: page 4
+10: Implement role-based assignment and permission logic where each workflow stage is assigned to specific users or departments, and only the assigned user(s) can perform actions like approve, reject, pushback, or hold. The system should dynamically filter pending tasks based on logged-in user, their department, and assignment mapping, ensuring users only see and act on tasks assigned to them. Include support for re-assignment, parallel department access, and strict validation in FastAPI before allowing any stage transition.
+11: page 5
+12: Implement a role-based workflow engine where each stage is assigned to specific users or departments, and only the assigned user(s) can view and act on pending tasks. The system should enforce strict backend validation for actions (approve, reject, pushback, hold), support reassignment and parallel department access, and filter tasks dynamically based on logged-in user, role, and department. Ensure every action updates the workflow state and logs the event in the history table for audit.
+Error: 'charmap' codec can't encode character '\u2705' in position 4: character maps to <undefined>
